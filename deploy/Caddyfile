@@ -1,0 +1,13 @@
+{$SITE_DOMAIN} {
+	reverse_proxy nginx:80
+}
+
+{$API_DOMAIN} {
+	@backend path /api/* /content/*
+	handle @backend {
+		reverse_proxy nginx:80
+	}
+	handle {
+		respond 404
+	}
+}
