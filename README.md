@@ -63,6 +63,9 @@ Workflow `.github/workflows/deploy.yml` проверяет линтинг, сб�
 При push в `main` публикуются теги `latest` и SHA коммита, при push в
 `review-2` — теги `review-2` и SHA. Pull request запускает проверку сборки.
 Публикация использует `GITHUB_TOKEN` с разрешением `packages: write`.
+После публикации workflow запускает весь Compose-стек и проверяет SPA,
+изображения, API, бронирование и защиту от повторной покупки места.
+Из финальных образов проверяется отсутствие исходников и тестовых зависимостей.
 
 Образы размещаются в `ghcr.io/lksndrvvv/film-react-nest/backend`,
 `ghcr.io/lksndrvvv/film-react-nest/frontend` и
