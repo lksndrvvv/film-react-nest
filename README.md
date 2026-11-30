@@ -4,6 +4,97 @@
 
 Фронтенд — React, бэкенд — NestJS, база данных — PostgreSQL.
 
+## Статус деплоя
+
+Публичный адрес будет добавлен после создания сервера и проверки приложения.
+Подготовка проекта к сдаче продолжается.
+
+## Запуск в Docker
+
+Из корня проекта создайте `.env` из `.env.example` (в PowerShell —
+`Copy-Item .env.example .env`), задайте пароли базы и pgAdmin.
+
+```bash
+docker compose up -d --build
+docker compose ps --all
+```
+
+Приложение доступно по адресу http://localhost, API — http://localhost/api/afisha/films.
+База автоматически заполняется SQL-файлами из `backend/test` при первом запуске
+на пустом томе. Существующий том сохраняется при пересоздании контейнеров.
+Для остановки используйте `docker compose down`.
+
+Фронтенд собирается в отдельном контейнере и копируется в общий том.
+nginx раздаёт сборку, поддерживает SPA-маршруты и проксирует `/api/` и
+`/content/` в бэкенд. Финальный образ бэкенда содержит production-зависимости,
+скомпилированный код и изображения.
+
+Необязательный pgAdmin запускается командой `docker compose --profile tools up -d`
+и доступен на http://localhost:8080. В форме подключения укажите сервер
+`database`, порт `5432`, имя базы и учётные данные из `.env`.
+SQL-файлы уже применяются автоматически при первом запуске базы.
+
+## Логирование и проверки
+
+`LOG_FORMAT` выбирает логгер — `dev` (Nest ConsoleLogger), `json` или `tskv`.
+Локальное значение по умолчанию — `dev`, в корневом примере Docker — `json`.
+Неизвестный формат вызывает ошибку запуска.
+
+Установите зависимости командой `npm ci` отдельно в `backend` и `frontend`.
+Из корня проекта доступны команды:
+
+```bash
+npm run lint
+npm run build
+npm test
+npm run test:e2e
+```
+
+Юнит-тесты логгеров и контроллеров используют моки сервисов.
+HTTP-тестам нужна работающая PostgreSQL с данными из SQL-файлов.
+Для их локального запуска настройте `backend/.env` по `backend/.env.example`.
+При работе с PostgreSQL из Compose она доступна бэкенду внутри сети Docker.
+Для тестов с хоста используйте отдельную локальную тестовую базу PostgreSQL.
+
+## GitHub Actions и образы
+
+Workflow `.github/workflows/deploy.yml` проверяет линтинг, сборку,
+юнит-тесты и HTTP-тесты с отдельной PostgreSQL, затем собирает три образа.
+При push в `main` публикуются теги `latest` и SHA коммита, при push в
+`review-2` — теги `review-2` и SHA. Pull request запускает проверку сборки.
+Публикация использует `GITHUB_TOKEN` с разрешением `packages: write`.
+
+Образы размещаются в `ghcr.io/lksndrvvv/film-react-nest/backend`,
+`ghcr.io/lksndrvvv/film-react-nest/frontend` и
+`ghcr.io/lksndrvvv/film-react-nest/nginx`.
+
+## Развёртывание на сервере
+
+На сервере с Docker Engine и Compose создайте каталог приложения.
+Скопируйте в него `deploy/docker-compose.yml`, пример `.env.example` как
+`.env` и три SQL-файла из `backend/test` в подкаталог `sql`.
+Укажите отдельные сильные пароли, `IMAGE_TAG=review-2` для проверяемой
+ветки или SHA коммита для фиксированной версии.
+
+Для закрытых образов заранее выполните `docker login ghcr.io` с учётными
+данными, имеющими право чтения пакетов. Пароли и токены хранятся вне Git.
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose ps --all
+curl --fail http://localhost/api/afisha/films
+```
+
+Для обновления замените `IMAGE_TAG` в `.env` и повторите `pull` и `up -d`.
+Для отката выберите SHA предыдущей рабочей версии. Данные базы останутся
+в именованном томе.
+
+Откройте входящие порты SSH и HTTP в настройках сети сервера.
+PostgreSQL доступна только внутри сети Compose.
+При необходимости pgAdmin включается профилем `tools` и доступен через
+SSH-туннель `ssh -L 8080:127.0.0.1:8080 user@server`.
+
 ## Подготовка PostgreSQL
 
 1. Установите и запустите PostgreSQL.
