@@ -123,7 +123,9 @@ jobs:
           docker compose pull
           docker compose up -d --no-build
       - name: Check HTTP and booking through nginx
-        run: node scripts/smoke.mjs
+        run: |
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://localhost/api/afisha/films
+          node scripts/smoke.mjs
       - name: Check runtime contents
         run: |
           docker compose run --rm --no-deps backend sh -c 'test ! -d src && test ! -d test && test ! -d node_modules/jest'
