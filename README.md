@@ -4,10 +4,10 @@
 
 Фронтенд — React, бэкенд — NestJS, база данных — PostgreSQL.
 
-## Статус деплоя
+## Развёрнутое приложение
 
-Публичный адрес будет добавлен после создания сервера и проверки приложения.
-Подготовка проекта к сдаче продолжается.
+- [Открыть Film!](https://film-lksndrvvv.nomorepartiessite.ru/)
+- [API афиши](https://api.film-lksndrvvv.nomorepartiessite.ru/api/afisha/films)
 
 ## Запуск в Docker
 
@@ -29,7 +29,7 @@ nginx раздаёт сборку, поддерживает SPA-маршруты
 `/content/` в бэкенд. Финальный образ бэкенда содержит production-зависимости,
 скомпилированный код и изображения.
 
-Необязательный pgAdmin запускается командой `docker compose --profile tools up -d`
+pgAdmin запускается вместе с приложением командой `docker compose up -d --build`
 и доступен на http://localhost:8080. В форме подключения укажите сервер
 `database`, порт `5432`, имя базы и учётные данные из `.env`.
 SQL-файлы уже применяются автоматически при первом запуске базы.
@@ -74,10 +74,16 @@ Workflow `.github/workflows/deploy.yml` проверяет линтинг, сб�
 ## Развёртывание на сервере
 
 На сервере с Docker Engine и Compose создайте каталог приложения.
-Скопируйте в него `deploy/docker-compose.yml`, пример `.env.example` как
-`.env` и три SQL-файла из `backend/test` в подкаталог `sql`.
+Скопируйте в него `deploy/docker-compose.yml` и `deploy/Caddyfile`, пример
+`.env.example` как `.env` и три SQL-файла из `backend/test` в подкаталог `sql`.
 Укажите отдельные сильные пароли, `IMAGE_TAG=review-2` для проверяемой
 ветки или SHA коммита для фиксированной версии.
+
+Укажите домен сайта в `SITE_DOMAIN`, а поддомен API в `API_DOMAIN`.
+Направьте обе A-записи на публичный IP сервера и откройте входящие порты
+80 (HTTP) и 443 (HTTPS). Caddy получает и обновляет сертификаты, перенаправляет
+HTTP на HTTPS и передаёт запросы в nginx. Фронтенд вызывает API по относительному
+пути на своём домене. Поддомен API также доступен отдельно.
 
 Для закрытых образов заранее выполните `docker login ghcr.io` с учётными
 данными, имеющими право чтения пакетов. Пароли и токены хранятся вне Git.
@@ -86,17 +92,16 @@ Workflow `.github/workflows/deploy.yml` проверяет линтинг, сб�
 docker compose pull
 docker compose up -d
 docker compose ps --all
-curl --fail http://localhost/api/afisha/films
+curl --fail https://api.film.example.com/api/afisha/films
 ```
 
 Для обновления замените `IMAGE_TAG` в `.env` и повторите `pull` и `up -d`.
 Для отката выберите SHA предыдущей рабочей версии. Данные базы останутся
 в именованном томе.
 
-Откройте входящие порты SSH и HTTP в настройках сети сервера.
 PostgreSQL доступна только внутри сети Compose.
-При необходимости pgAdmin включается профилем `tools` и доступен через
-SSH-туннель `ssh -L 8080:127.0.0.1:8080 user@server`.
+pgAdmin доступен на сервере через SSH-туннель
+`ssh -L 8080:127.0.0.1:8080 user@server`.
 
 ## Подготовка PostgreSQL
 

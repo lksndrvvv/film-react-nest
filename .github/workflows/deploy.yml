@@ -123,6 +123,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Start published containers
         run: |
+          cp .env.example deploy/.env
+          docker compose --env-file deploy/.env -f deploy/docker-compose.yml config --quiet
           cp .env.example .env
           docker compose pull
           docker compose up -d --no-build
