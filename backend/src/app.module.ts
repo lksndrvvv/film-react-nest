@@ -10,6 +10,7 @@ import { OrderService } from './order/order.service';
 
 import { DatabaseModule } from './repository/database.module';
 import { TypeOrmFilmsRepository } from './repository/typeorm-films.repository';
+import { LoggerModule } from './logger/logger.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { TypeOrmFilmsRepository } from './repository/typeorm-films.repository';
       cache: true,
     }),
     DatabaseModule,
+    LoggerModule,
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(), 'public', 'content', 'afisha'),
       serveRoot: '/content/afisha',
